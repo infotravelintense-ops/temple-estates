@@ -1,0 +1,178 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  password      String?
+  role          String    @default("admin")
+  accounts      Account[]
+  sessions      Session[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model Property {
+  id              String          @id @default(cuid())
+  name            String
+  slug            String          @unique
+  municipality    String
+  location        String          @default("COSTA DEL SOL · SPAIN")
+  price           String?
+  bedrooms        Int?
+  bathrooms       Int?
+  builtArea       Int?
+  plotSize        Int?
+  description     String?
+  descriptionEs   String?
+  features        String?
+  featuresEs      String?
+  videoUrl        String?
+  published       Boolean         @default(true)
+  featured        Boolean         @default(false)
+  heroOrder       Int?
+  homeOrder       Int?
+  homeFeatured    Boolean         @default(false)
+  displayOrder    Int             @default(0)
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  images          PropertyImage[]
+  floorPlans      FloorPlan[]
+
+  @@index([slug])
+  @@index([published])
+  @@index([homeFeatured])
+  @@index([heroOrder])
+}
+
+model PropertyImage {
+  id               String   @id @default(cuid())
+  propertyId       String
+  cloudStoragePath String?
+  isPublic         Boolean  @default(true)
+  url              String
+  alt              String?
+  isPrimary        Boolean  @default(false)
+  displayOrder     Int      @default(0)
+  isHighRes        Boolean  @default(true)
+  property         Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+
+  @@index([propertyId])
+  @@index([isPrimary])
+}
+
+model FloorPlan {
+  id               String   @id @default(cuid())
+  propertyId       String
+  cloudStoragePath String?
+  isPublic         Boolean  @default(true)
+  url              String
+  label            String?
+  displayOrder     Int      @default(0)
+  property         Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt        DateTime @default(now())
+
+  @@index([propertyId])
+}
+
+model TeamMember {
+  id           String  @id @default(cuid())
+  name         String
+  role         String
+  email        String?
+  photoUrl     String
+  displayOrder Int     @default(0)
+}
+
+model Enquiry {
+  id        String   @id @default(cuid())
+  name         String
+  email        String
+  telephone    String?
+  message      String
+  propertySlug String?
+  propertyName String?
+  agentName    String?
+  agentEmail   String?
+  status       String   @default("new")
+  readAt    DateTime?
+  createdAt DateTime @default(now())
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model HeroSlide {
+  id           String  @id @default(cuid())
+  propertyId   String?
+  imageUrl     String
+  videoUrl     String?
+  displayOrder Int     @default(0)
+  active       Boolean @default(true)
+
+  @@index([active])
+  @@index([displayOrder])
+}
+
+model SiteText {
+  id        String   @id @default(cuid())
+  key       String   @unique
+  label     String
+  textEn    String   @default("")
+  textEs    String   @default("")
+  category  String   @default("general")
+  updatedAt DateTime @updatedAt
+
+  @@index([category])
+  @@index([key])
+}
